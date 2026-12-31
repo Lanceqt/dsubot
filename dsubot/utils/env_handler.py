@@ -29,12 +29,20 @@ class BotConfig(BaseSettings):
         specifying the environment file.
         guild_id (int): The ID of the guild (server) the bot is associated with.
         token (SecretStr): The secret token used for authenticating the bot.
+        mod_channel_id (int | None): The channel where updates are announced.
+        source_commit (str): The deployed commit. Coolify sets this automatically.
 
     """
 
-    model_config = SettingsConfigDict(env_file=".env", extra="allow")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="allow",
+        env_ignore_empty=True,
+    )
     guild_id: int
     token: SecretStr
+    mod_channel_id: int | None = None
+    source_commit: str = ""
 
 
 # type ignore: This is an annoying workaround for the fact that pydantic will

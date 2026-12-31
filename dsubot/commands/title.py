@@ -7,6 +7,7 @@ from disnake.ext import commands
 
 from dsubot import title_branding
 from dsubot.utils.env_handler import bot_config
+from dsubot.utils.role_management import swap_role
 
 
 class Title(commands.Cog):
@@ -48,20 +49,6 @@ class Title(commands.Cog):
             )
             return
 
-        # Find and remove any existing title roles
-        existing_title_roles = [
-            role for role in member.roles if role.name in title_branding.title_keys
-        ]
-
-        for role in existing_title_roles:
-            if role.name == title_choice:
-                await interaction.response.send_message(
-                    f"You already have the title {title_choice}!",
-                    ephemeral=True,
-                )
-                return
-            await member.remove_roles(role)
-
         # Get the role from the guild that matches the chosen title
         new_role = disnake.utils.get(interaction.guild.roles, name=title_choice)
         if not new_role:
@@ -71,12 +58,24 @@ class Title(commands.Cog):
             )
             return
 
-        await member.add_roles(new_role)
-        await interaction.response.send_message(
-            f"Your title has been set to {title_choice}.",
-            ephemeral=True,
-        )
-        return
+        try:
+            changed = await swap_role(member, new_role, title_branding.title_keys)
+            await interaction.response.send_message(
+                f"Your title has been set to {title_choice}."
+                if changed
+                else f"You already have the title {title_choice}!",
+                ephemeral=True,
+            )
+        except disnake.Forbidden:
+            await interaction.response.send_message(
+                "I don't have permission to manage roles!",
+                ephemeral=True,
+            )
+        except disnake.HTTPException as e:
+            await interaction.response.send_message(
+                f"Failed to manage roles: {e!s}",
+                ephemeral=True,
+            )
 
 
 def setup(bot: commands.InteractionBot) -> None:

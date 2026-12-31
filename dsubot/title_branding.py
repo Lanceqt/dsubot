@@ -23,6 +23,11 @@ title_branding: dict[str, TitleInfo] = {
     "Cloud Engineer": TitleInfo(display_name="Cloud Engineer"),
     "Security Engineer": TitleInfo(display_name="Security Engineer"),
     "OS Developer": TitleInfo(display_name="OS Developer"),
+    "Student": TitleInfo(display_name="Student"),
+    "Data Engineer": TitleInfo(display_name="Data Engineer"),
+    "AI/ML Engineer": TitleInfo(display_name="AI/ML Engineer"),
+    "Embedded Developer": TitleInfo(display_name="Embedded Developer"),
+    "Game Developer": TitleInfo(display_name="Game Developer"),
 }
 
 title_keys: KeysView[str] = title_branding.keys()

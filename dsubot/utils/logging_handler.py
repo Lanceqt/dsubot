@@ -8,7 +8,8 @@ from rich.console import Console
 from rich.logging import RichHandler
 from rich.traceback import install
 
-install(show_locals=True)
+# Keep show_locals off: local variables can include the bot token
+install(show_locals=False)
 console = Console()
 
 
@@ -21,7 +22,7 @@ def setup_bot_logging() -> None:
         handlers=[
             RichHandler(
                 rich_tracebacks=True,
-                tracebacks_show_locals=True,
+                tracebacks_show_locals=False,
                 show_time=True,
                 console=console,
                 markup=True,

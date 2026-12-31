@@ -30,6 +30,7 @@ class BotConfig(BaseSettings):
         guild_id (int): The ID of the guild (server) the bot is associated with.
         token (SecretStr): The secret token used for authenticating the bot.
         mod_channel_id (int | None): The channel where updates are announced.
+        defection_channel_id (int | None): The channel where defections are announced.
         source_commit (str): The deployed commit. Coolify sets this automatically.
 
     """
@@ -42,6 +43,7 @@ class BotConfig(BaseSettings):
     guild_id: int
     token: SecretStr
     mod_channel_id: int | None = None
+    defection_channel_id: int | None = None
     source_commit: str = ""
 
 

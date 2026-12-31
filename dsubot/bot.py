@@ -44,5 +44,6 @@ def run_bot() -> None:
     bot.load_extension("dsubot.commands.faction")
     bot.load_extension("dsubot.commands.leaderboard")
     bot.load_extension("dsubot.commands.title")
+    bot.load_extension("dsubot.commands.leave")
 
     bot.run(bot_config.token.get_secret_value())

@@ -6,6 +6,7 @@ import disnake
 from disnake.ext import commands
 
 from dsubot import language_branding
+from dsubot.utils.defection_announcer import announce_defection
 from dsubot.utils.env_handler import bot_config
 from dsubot.utils.role_management import swap_role
 
@@ -87,6 +88,15 @@ class Faction(commands.Cog):
             return
 
         try:
+            old_faction = next(
+                (
+                    role.name
+                    for role in member.roles
+                    if role.name in language_branding.language_keys
+                    and role.name != lang
+                ),
+                None,
+            )
             changed = await swap_role(member, new_role, language_branding.language_keys)
             await interaction.response.send_message(
                 f"Welcome to the {lang} faction! 🎉"
@@ -94,6 +104,8 @@ class Faction(commands.Cog):
                 else f"You are already representing {lang}!",
                 ephemeral=True,
             )
+            if old_faction:
+                await announce_defection(member, old_faction, lang)
         except disnake.Forbidden:
             await interaction.response.send_message(
                 "I don't have permission to manage roles!",

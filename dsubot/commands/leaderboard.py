@@ -15,6 +15,9 @@ GOLD = 1
 SILVER = 2
 BRONZE = 3
 
+# Discord rejects embeds with more fields than this
+MAX_EMBED_FIELDS = 25
+
 
 class Leaderboard(commands.Cog):
     """A cog for the leaderboard command."""
@@ -64,7 +67,7 @@ class Leaderboard(commands.Cog):
         )
 
         # Add each language to the embed
-        for i, (role, count) in enumerate(language_roles, 1):
+        for i, (role, count) in enumerate(language_roles[:MAX_EMBED_FIELDS], 1):
             # Get the color info for this language
             color_info = language_branding.language_branding.get(role.name)
             # Use the top language color for the embed (only for first item)

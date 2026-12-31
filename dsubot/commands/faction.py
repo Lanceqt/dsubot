@@ -7,7 +7,24 @@ from disnake.ext import commands
 
 from dsubot import language_branding
 from dsubot.utils.env_handler import bot_config
-from dsubot.utils.role_management import white_listed_roles
+from dsubot.utils.role_management import swap_role
+
+# Discord shows at most this many autocomplete suggestions at a time
+MAX_SUGGESTIONS = 25
+
+
+async def autocomplete_language(
+    _interaction: disnake.ApplicationCommandInteraction[Any],
+    user_input: str,
+) -> list[str]:
+    """Suggest languages matching what the user has typed so far."""
+    query = user_input.strip().lower()
+    matches = [
+        lang for lang in language_branding.language_keys if query in lang.lower()
+    ]
+    # Names starting with the query come first, so "r" suggests R before JavaScript
+    matches.sort(key=lambda lang: (not lang.lower().startswith(query), lang.lower()))
+    return matches[:MAX_SUGGESTIONS]
 
 
 class Faction(commands.Cog):
@@ -26,11 +43,8 @@ class Faction(commands.Cog):
         self,
         interaction: disnake.ApplicationCommandInteraction[Any],
         lang: str = commands.Param(
-            description="The language you want to represent.",
-            choices=[
-                disnake.OptionChoice(name=language, value=language)
-                for language in language_branding.language_branding
-            ],
+            description="Start typing the language you want to represent.",
+            autocomplete=autocomplete_language,
         ),
     ) -> None:
         """Handle the faction command.
@@ -54,38 +68,32 @@ class Faction(commands.Cog):
             )
             return
 
-        try:
-            existing_lang_role = next(
-                (
-                    role
-                    for role in member.roles
-                    if role is not None
-                    and hasattr(role, "name")
-                    and role.name in language_branding.language_keys
-                    and role.name not in white_listed_roles
-                ),
-                None,
-            )
-            if existing_lang_role:
-                if existing_lang_role.name == lang:
-                    await interaction.response.send_message(
-                        f"You are already representing {lang}!",
-                        ephemeral=True,
-                    )
-                    return
-                await member.remove_roles(existing_lang_role)
-
-            new_role = disnake.utils.get(interaction.guild.roles, name=lang)
-
-            if not new_role:
-                return
-
-            await member.add_roles(new_role)
+        # Autocomplete values are only suggestions, users can submit any text.
+        # Without this check they could ask for any role on the server.
+        if lang not in language_branding.language_keys:
             await interaction.response.send_message(
-                f"Welcome to the {lang} faction! 🎉",
+                f"I don't know the language '{lang}'. Pick one from the list!",
+                ephemeral=True,
+                allowed_mentions=disnake.AllowedMentions.none(),
+            )
+            return
+
+        new_role = disnake.utils.get(interaction.guild.roles, name=lang)
+        if not new_role:
+            await interaction.response.send_message(
+                f"Role for language {lang} not found.",
                 ephemeral=True,
             )
+            return
 
+        try:
+            changed = await swap_role(member, new_role, language_branding.language_keys)
+            await interaction.response.send_message(
+                f"Welcome to the {lang} faction! 🎉"
+                if changed
+                else f"You are already representing {lang}!",
+                ephemeral=True,
+            )
         except disnake.Forbidden:
             await interaction.response.send_message(
                 "I don't have permission to manage roles!",
@@ -96,38 +104,6 @@ class Faction(commands.Cog):
                 f"Failed to manage roles: {e!s}",
                 ephemeral=True,
             )
-
-
-async def remove_existing_roles(
-    role_to_add: str,
-    member: disnake.Member,
-    interaction: disnake.ApplicationCommandInteraction[Any],  # I cringe at this
-) -> None:
-    """Remove any existing roles that are not the one to be added, and if the user is
-    already representing the faction, send a message.
-
-    Remove any existing roles that are not the one to be added, and if the user is
-    already representing the faction, send a message.
-
-    """  # noqa: D205
-    existing_lang_roles = [
-        role
-        for role in member.roles
-        if role is not None
-        and hasattr(role, "name")
-        and role.name in language_branding.language_keys
-        and role.name not in white_listed_roles
-    ]
-
-    for existing in existing_lang_roles:
-        if existing.name != role_to_add:
-            await member.remove_roles(existing)
-        else:
-            return await interaction.response.send_message(
-                f"You are already representing {role_to_add}!",
-                ephemeral=True,
-            )
-    return None
 
 
 def setup(bot: commands.InteractionBot) -> None:

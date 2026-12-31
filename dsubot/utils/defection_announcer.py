@@ -1,6 +1,7 @@
 """Publicly announces members who switch from one faction to another."""
 
 import logging
+import random
 import time
 
 import disnake
@@ -12,6 +13,15 @@ logger = logging.getLogger(__name__)
 # Seconds before the same member can be announced again, to prevent spam
 COOLDOWN = 10 * 60
 _last_announced: dict[int, float] = {}
+
+# One of these is picked at random for each announcement
+MESSAGES = [
+    "🚨 {member} has abandoned **{old}** for **{new}**!",
+    "🏳️ {member} has surrendered to **{new}**. **{old}** will remember this.",
+    "💔 **{old}** just got dumped. {member} is with **{new}** now.",
+    "🕵️ {member} was a **{new}** agent all along. **{old}** never suspected a thing.",
+    "📦 {member} packed their bags and left **{old}** for **{new}**.",
+]
 
 
 async def announce_defection(member: disnake.Member, old: str, new: str) -> None:
@@ -34,8 +44,8 @@ async def announce_defection(member: disnake.Member, old: str, new: str) -> None
     _last_announced[member.id] = now
     try:
         await channel.send(
-            f"🚨 {member.mention} has abandoned **{old}** for **{new}**!",
-            # Shows the member's name without sending them a notification
+            random.choice(MESSAGES).format(member=member.mention, old=old, new=new),
+            # The member's name shows as a tag, but nobody gets a notification
             allowed_mentions=disnake.AllowedMentions.none(),
         )
     except disnake.HTTPException:

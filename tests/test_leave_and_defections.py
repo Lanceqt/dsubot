@@ -75,12 +75,20 @@ def switch(channel: MagicMock, *old: str, to: str = "Rust", member_id: int = 1) 
     return reply(interaction)
 
 
-def test_switching_is_announced_without_pinging(channel: MagicMock) -> None:
+@pytest.mark.parametrize("message", defection_announcer.MESSAGES)
+def test_switching_is_announced_without_pinging(
+    channel: MagicMock,
+    monkeypatch,  # noqa: ANN001
+    message: str,
+) -> None:
+    monkeypatch.setattr(defection_announcer, "MESSAGES", [message])
     switch(channel, "Java")
     channel.send.assert_awaited_once()
     text = channel.send.await_args.args[0]
-    assert "<@1>" in text
-    assert "abandoned **Java** for **Rust**" in text
+    assert text.count("<@") == text.count("<@1>") == 1  # only tags the defector
+    assert "**Java**" in text
+    assert "**Rust**" in text
+    assert "{" not in text
     mentions = channel.send.await_args.kwargs["allowed_mentions"].to_dict()
     assert mentions["parse"] == []
     assert not mentions.get("users")
